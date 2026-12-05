@@ -1,0 +1,1630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>BoardPulse — Board Exam Countdown & Smart Study Planner</title>
+  <meta name="description" content="Board exam countdown, NCERT milestone tracker, and smart daily study planner for Indian Class 11–12 students." />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#312e81',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade { animation: fadeSlide 0.22s ease-out; }
+    .safe-bottom { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased min-h-screen">
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200">
+    <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shadow-indigo-200">
+          <i data-lucide="activity" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 leading-none">BoardPulse</h1>
+          <p class="text-[11px] font-medium text-slate-500 mt-0.5 hidden sm:block">NCERT Board Exam Tracker</p>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation -->
+      <nav class="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-xl" id="desktop-nav">
+        <button data-tab="overview" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition">Overview</button>
+        <button data-tab="today" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition">Today</button>
+        <button data-tab="syllabus" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition">Syllabus</button>
+        <button data-tab="dates" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition">Dates</button>
+      </nav>
+
+      <!-- Header Right Actions -->
+      <div class="flex items-center gap-2">
+        <!-- Study Streak -->
+        <div id="streak-pill" class="flex items-center gap-1.5 bg-amber-50 border border-amber-200 text-amber-800 px-2.5 py-1.5 rounded-full text-xs font-bold" title="Daily Study Streak">
+          <i data-lucide="flame" class="w-3.5 h-3.5 text-amber-500 fill-amber-500"></i>
+          <span id="streak-count">0</span><span class="hidden sm:inline">day streak</span>
+        </div>
+
+        <!-- Reminders Button -->
+        <button onclick="enableReminders()" id="reminder-btn" class="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition" title="Enable Browser Reminders">
+          <i data-lucide="bell" class="w-4 h-4"></i>
+        </button>
+
+        <!-- Export .ics -->
+        <button onclick="exportICS()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition shadow-sm" title="Export all dates to Google/Apple Calendar">
+          <i data-lucide="calendar-arrow-down" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Export .ics</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Prominent 1-Click Board Preset Bar -->
+    <div class="border-t border-slate-100 bg-slate-50/80">
+      <div class="max-w-5xl mx-auto px-4 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 shrink-0 mr-1">Presets:</span>
+        <button onclick="loadPreset('cbse12_pcm')" data-preset="cbse12_pcm" class="preset-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold border transition">
+          CBSE Class 12 Science (PCM)
+        </button>
+        <button onclick="loadPreset('cbse12_comm')" data-preset="cbse12_comm" class="preset-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold border transition">
+          CBSE Class 12 Commerce
+        </button>
+        <button onclick="loadPreset('cbse10')" data-preset="cbse10" class="preset-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold border transition">
+          CBSE Class 10
+        </button>
+        <button onclick="loadPreset('demo_urgent')" data-preset="demo_urgent" class="preset-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 transition flex items-center gap-1">
+          <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+          Load Demo Urgent State
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-5xl mx-auto px-4 pt-5 safe-bottom md:pb-12">
+    <!-- Smart Warnings Banner -->
+    <section id="warnings-container" class="space-y-2.5 mb-5"></section>
+
+    <!-- Dynamic Tab View Container -->
+    <div id="app-view" class="animate-fade"></div>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1.5" style="padding-bottom: max(0.5rem, env(safe-area-inset-bottom));">
+    <div class="grid grid-cols-4 gap-1 max-w-md mx-auto">
+      <button data-tab="overview" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold transition">
+        <i data-lucide="layout-dashboard" class="w-5 h-5 mb-0.5"></i>
+        <span>Overview</span>
+      </button>
+      <button data-tab="today" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold transition">
+        <i data-lucide="target" class="w-5 h-5 mb-0.5"></i>
+        <span>Today</span>
+      </button>
+      <button data-tab="syllabus" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold transition">
+        <i data-lucide="book-open-check" class="w-5 h-5 mb-0.5"></i>
+        <span>Syllabus</span>
+      </button>
+      <button data-tab="dates" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold transition">
+        <i data-lucide="calendar-clock" class="w-5 h-5 mb-0.5"></i>
+        <span>Dates</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Add / Edit Event Modal -->
+  <div id="event-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden animate-fade">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="event-modal-title" class="font-bold text-slate-900 text-base">Add Exam / Milestone</h3>
+        <button onclick="closeEventModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="event-form" onsubmit="saveEvent(event)" class="p-5 space-y-4">
+        <input type="hidden" id="ev-id" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Title / Subject</label>
+          <input type="text" id="ev-title" required placeholder="e.g., Physics Theory Exam" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Date</label>
+            <input type="date" id="ev-date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Time</label>
+            <input type="time" id="ev-time" required value="10:30" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Category</label>
+            <select id="ev-category" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Theory Exam">Theory Exam</option>
+              <option value="Practical">Practical</option>
+              <option value="Pre-Board">Pre-Board</option>
+              <option value="Admit Card">Admit Card</option>
+              <option value="Result Day">Result Day</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Linked Subject (Optional)</label>
+            <input type="text" id="ev-subject" placeholder="e.g., Physics" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeEventModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm">Save Event</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Subject Modal -->
+  <div id="subject-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden animate-fade">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="font-bold text-slate-900 text-base">Add Subject & NCERT Chapters</h3>
+        <button onclick="closeSubjectModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="subject-form" onsubmit="saveNewSubject(event)" class="p-5 space-y-4">
+        <div class="grid grid-cols-3 gap-3">
+          <div class="col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Subject Name</label>
+            <input type="text" id="sub-name" required placeholder="e.g., Biology, Computer Science" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Class</label>
+            <select id="sub-class" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="12">Class 12</option>
+              <option value="11">Class 11</option>
+              <option value="10">Class 10</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between bg-indigo-50 border border-indigo-100 rounded-xl p-3 gap-2">
+          <div class="text-xs text-indigo-900">
+            <p class="font-bold">Official NCERT Syllabus</p>
+            <p class="text-indigo-700/80">Auto-fill chapters from built-in dictionary</p>
+          </div>
+          <button type="button" onclick="autoFillChapters()" class="shrink-0 px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 transition">
+            <i data-lucide="book-marked" class="w-3.5 h-3.5"></i>
+            Load NCERT Chapters
+          </button>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Chapters (one per line)</label>
+          <textarea id="sub-chapters" rows="6" placeholder="Click Load NCERT Chapters above or paste chapters, one per line..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" onclick="closeSubjectModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm">Add Subject</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-20 md:bottom-6 right-4 z-50 hidden max-w-xs bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 animate-fade">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+    <span id="toast-msg"></span>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'boardpulse_state_v2';
+
+    /* =========================================================================
+       BUILT-IN NCERT SYLLABUS DICTIONARY
+    ========================================================================= */
+    const NCERT_LIBRARY = {
+      'physics': [
+        'Electric Charges and Fields',
+        'Electrostatic Potential and Capacitance',
+        'Current Electricity',
+        'Moving Charges and Magnetism',
+        'Magnetism and Matter',
+        'Electromagnetic Induction',
+        'Alternating Current',
+        'Electromagnetic Waves',
+        'Ray Optics and Optical Instruments',
+        'Wave Optics',
+        'Dual Nature of Radiation and Matter',
+        'Atoms',
+        'Nuclei',
+        'Semiconductor Electronics'
+      ],
+      'chemistry': [
+        'Solutions',
+        'Electrochemistry',
+        'Chemical Kinetics',
+        'The d- and f-Block Elements',
+        'Coordination Compounds',
+        'Haloalkanes and Haloarenes',
+        'Alcohols, Phenols and Ethers',
+        'Aldehydes, Ketones and Carboxylic Acids',
+        'Amines',
+        'Biomolecules'
+      ],
+      'mathematics': [
+        'Relations and Functions',
+        'Inverse Trigonometric Functions',
+        'Matrices',
+        'Determinants',
+        'Continuity and Differentiability',
+        'Application of Derivatives',
+        'Integrals',
+        'Application of Integrals',
+        'Differential Equations',
+        'Vector Algebra',
+        'Three Dimensional Geometry',
+        'Linear Programming',
+        'Probability'
+      ],
+      'biology': [
+        'Sexual Reproduction in Flowering Plants',
+        'Human Reproduction',
+        'Reproductive Health',
+        'Principles of Inheritance and Variation',
+        'Molecular Basis of Inheritance',
+        'Evolution',
+        'Human Health and Disease',
+        'Microbes in Human Welfare',
+        'Biotechnology: Principles and Processes',
+        'Biotechnology and its Applications',
+        'Organisms and Populations',
+        'Ecosystem',
+        'Biodiversity and Conservation'
+      ],
+      'english': [
+        'The Last Lesson & Lost Spring',
+        'Deep Water & The Rattrap',
+        'Indigo & Poets and Pancakes',
+        'The Interview & Going Places',
+        'Flamingo Poetry (All 5 Poems)',
+        'Vistas: The Third Level & The Tiger King',
+        'Vistas: Journey to the End of the Earth & The Enemy',
+        'Vistas: On the Face of It & Memories of Childhood',
+        'Reading Comprehension & Unseen Passages',
+        'Creative Writing Skills (Notices, Invitations, Letters, Articles)'
+      ],
+      'computer science': [
+        'Revision of Python Basics & Functions',
+        'Exception Handling in Python',
+        'File Handling (Text, Binary & CSV)',
+        'Data Structures: Stack',
+        'Computer Networks & Protocols',
+        'Database Concepts & Relational Data Model',
+        'Structured Query Language (SQL)',
+        'Interface of Python with SQL Database'
+      ],
+      'accountancy': [
+        'Accounting for Partnership Firms: Fundamentals',
+        'Goodwill: Nature and Valuation',
+        'Change in Profit-Sharing Ratio',
+        'Admission of a Partner',
+        'Retirement and Death of a Partner',
+        'Dissolution of Partnership Firm',
+        'Accounting for Share Capital',
+        'Issue of Debentures',
+        'Financial Statements of a Company',
+        'Accounting Ratios',
+        'Cash Flow Statement'
+      ],
+      'economics': [
+        'National Income and Related Aggregates',
+        'Money and Banking',
+        'Determination of Income and Employment',
+        'Government Budget and the Economy',
+        'Balance of Payments & Foreign Exchange',
+        'Indian Economy on the Eve of Independence (1947–1990)',
+        'Economic Reforms Since 1991 (LPG)',
+        'Human Capital Formation & Rural Development',
+        'Employment & Sustainable Economic Development',
+        'Comparative Development: India, China & Pakistan'
+      ],
+      'business studies': [
+        'Nature and Significance of Management',
+        'Principles of Management',
+        'Business Environment',
+        'Planning',
+        'Organising',
+        'Staffing',
+        'Directing',
+        'Controlling',
+        'Financial Management',
+        'Financial Markets',
+        'Marketing Management',
+        'Consumer Protection'
+      ],
+      'science 10': [
+        'Chemical Reactions and Equations',
+        'Acids, Bases and Salts',
+        'Metals and Non-metals',
+        'Carbon and its Compounds',
+        'Life Processes',
+        'Control and Coordination',
+        'How do Organisms Reproduce?',
+        'Heredity',
+        'Light: Reflection and Refraction',
+        'The Human Eye and the Colourful World',
+        'Electricity',
+        'Magnetic Effects of Electric Current',
+        'Our Environment'
+      ],
+      'maths 10': [
+        'Real Numbers',
+        'Polynomials',
+        'Pair of Linear Equations in Two Variables',
+        'Quadratic Equations',
+        'Arithmetic Progressions',
+        'Triangles',
+        'Coordinate Geometry',
+        'Introduction to Trigonometry',
+        'Some Applications of Trigonometry',
+        'Circles',
+        'Areas Related to Circles',
+        'Surface Areas and Volumes',
+        'Statistics',
+        'Probability'
+      ],
+      'social science 10': [
+        'History: Rise of Nationalism in Europe',
+        'History: Nationalism in India',
+        'History: Print Culture and the Modern World',
+        'Geography: Resources, Forests & Water',
+        'Geography: Agriculture, Minerals & Manufacturing',
+        'Civics: Power Sharing & Federalism',
+        'Civics: Political Parties & Outcomes of Democracy',
+        'Economics: Development & Sectors of Indian Economy',
+        'Economics: Money, Credit & Globalisation'
+      ]
+    };
+
+    /* =========================================================================
+       DATE HELPERS & PRESET GENERATORS
+    ========================================================================= */
+    function formatDateISO(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function addDays(baseDate, days) {
+      const d = new Date(baseDate.getTime());
+      d.setDate(d.getDate() + days);
+      return d;
+    }
+
+    function getUpcomingBoardYear() {
+      const now = new Date();
+      return now.getMonth() >= 3 ? now.getFullYear() + 1 : now.getFullYear();
+    }
+
+    function buildChaptersWithTargets(chapterTitles, examDateISO, completedCount = 0, forceOverdueCount = 0) {
+      const today = new Date();
+      const examDate = new Date(examDateISO + 'T10:30:00');
+      const totalDays = Math.max(7, Math.floor((examDate - today) / 86400000) - 5);
+      const step = totalDays / Math.max(1, chapterTitles.length);
+
+      return chapterTitles.map((title, idx) => {
+        let target;
+        if (forceOverdueCount > 0 && idx < forceOverdueCount) {
+          target = formatDateISO(addDays(today, -(forceOverdueCount - idx + 1)));
+        } else {
+          const offset = Math.max(1, Math.round((idx + 1) * step));
+          target = formatDateISO(addDays(today, offset));
+        }
+        return {
+          id: 'ch_' + Math.random().toString(36).slice(2, 9),
+          title,
+          targetDate: target,
+          completed: idx < completedCount
+        };
+      });
+    }
+
+    function getPresetData(key) {
+      const yr = getUpcomingBoardYear();
+      const today = new Date();
+
+      if (key === 'cbse12_pcm') {
+        return {
+          activePreset: 'cbse12_pcm',
+          events: [
+            { id: 'ev1', title: 'Pre-Board Examination Series', subject: '', date: `${yr}-01-12`, time: '09:00', category: 'Pre-Board' },
+            { id: 'ev2', title: 'CBSE Practical Exams Window', subject: 'Physics', date: `${yr}-01-22`, time: '09:30', category: 'Practical' },
+            { id: 'ev3', title: 'CBSE Admit Card Release', subject: '', date: `${yr}-02-05`, time: '12:00', category: 'Admit Card' },
+            { id: 'ev4', title: 'Physics Theory Exam', subject: 'Physics', date: `${yr}-02-21`, time: '10:30', category: 'Theory Exam' },
+            { id: 'ev5', title: 'Chemistry Theory Exam', subject: 'Chemistry', date: `${yr}-02-27`, time: '10:30', category: 'Theory Exam' },
+            { id: 'ev6', title: 'Mathematics Theory Exam', subject: 'Mathematics', date: `${yr}-03-08`, time: '10:30', category: 'Theory Exam' },
+            { id: 'ev7', title: 'English Core Theory Exam', subject: 'English', date: `${yr}-03-11`, time: '10:30', category: 'Theory Exam' },
+            { id: 'ev8', title: 'Computer Science Theory Exam', subject: 'Computer Science', date: `${yr}-03-29`, time: '10:30', category: 'Theory Exam' },
+            { id: 'ev9', title: 'CBSE Class 12 Result Day (Tentative)', subject: '', date: `${yr}-05-13`, time: '11:00', category: 'Result Day' }
+          ],
+          subjects: [
+            { id: 's_phy', name: 'Physics', expanded: true, chapters: buildChaptersWithTargets(NCERT_LIBRARY['physics'], `${yr}-02-21`, 4) },
+            { id: 's_chem', name: 'Chemistry', expanded: false, chapters: buildChaptersWithTargets(NCERT_LIBRARY['chemistry'], `${yr}-02-27`, 3) },
+            { id: 's_math', name: 'Mathematics', expanded: false, chapters: buildChaptersWithTargets(NCERT_LIBRARY['mathematics'], `${yr}-03-08`, 4) },
+            { id: 's_eng', name: 'English', expanded: false, chapters: buildChaptersWithTargets(NCERT_LIBRARY['english'], `${yr}-03-11`, 5) },
+            { id: 's_cs', name: 'Computer Science', expanded: false, chapters: buildChaptersWithTargets(NCERT_LIBRARY['computer science'], `${yr}-03-29`, 3) }
+          ]
+        };
+      }
+
+      if (key === 'cbse12_comm') {
+        return {
+          activePreset: 'cbse12_comm',
+          events: [
+            { id: 'ev1', title: 'Pre-Board Examinations', subject: '', date: `${yr}-01-14`, time: '09:00', category: 'Pre-Board' },
+            { id: 'ev2', title: 'Accountancy & Economics Viva / Project', subject: 'Accountancy', date: `${yr}-01-25`, time: '09:30', category: 'Practical' },
+            { id: 'ev3', title: 'CBSE Admit Card Release', subject: '', date: `${yr}-02-05`, time: '12:00', category: 'Admit Card' },
+            { id: 'ev4', title: 'Business Studies Theory Exam', subject: 'Business Studies', date: `${yr}-02-22`, time: '10:30', category: 'Theory Exam' },
+            { id: 'ev5', title: 'English Core Theory Exam', subject: 'English', date: `${yr}-03-11`, time: '10:30', category: 'Theory Exam' },
+            { id: 'ev6', title: 'Economics Theory Exam', subject: 'Economics', date: `${yr}-03-19`, time: '10:30', category: 'Theory Exam' },
+            { id: 'ev7', title: 'Accountancy Theory Exam', subject: 'Accountancy', date: `${yr}-03-26`, time: '10:30', category: 'Theory Exam' },
+            { id: 'ev8', title: 'CBSE Class 12 Result Day (Tentative)', subject: '', date: `${yr}-05-13`, time: '11:00', category: 'Result Day' }
+          ],
+          subjects: [
+            { id: 's_bst', name: 'Business Studies', expanded: true, chapters: buildChaptersWithTargets(NCERT_LIBRARY['business studies'], `${yr}-02-22`, 4) },
+            { id: 's_eco', name: 'Economics', expanded: false, chapters: buildChaptersWithTargets(NCERT_LIBRARY['economics'], `${yr}-03-19`, 3) },
+            { id: 's_acc', name: 'Accountancy', expanded: false, chapters: buildChaptersWithTargets(NCERT_LIBRARY['accountancy'], `${yr}-03-26`, 3) },
+            { id: 's_eng', name: 'English', expanded: false, chapters: buildChaptersWithTargets(NCERT_LIBRARY['english'], `${yr}-03-11`, 4) }
+          ]
+        };
+      }
+
+      if (key === 'cbse10') {
+        return {
+          activePreset: 'cbse10',
+          events: [
+            { id: 'ev1', title: 'Class 10 Pre-Boards', subject: '', date: `${yr}-01-10`, time: '09:00', category: 'Pre-Board' },
+            { id: 'ev2', title: 'Internal Assessment & Lab Practicals', subject: 'Science', date: `${yr}-01-24`, time: '09:30', category: 'Practical' },
+            { id: 'ev3', title: 'CBSE Class 10 Admit Card', subject: '', date: `${yr}-02-05`, time: '12:00', category: 'Admit Card' },
+            { id: 'ev4', title: 'English Language & Literature', subject: 'English', date: `${yr}-02-15`, time: '10:30', category: 'Theory Exam' },
+            { id: 'ev5', title: 'Science Theory Exam', subject: 'Science', date: `${yr}-02-20`, time: '10:30', category: 'Theory Exam' },
+            { id: 'ev6', title: 'Social Science Theory Exam', subject: 'Social Science', date: `${yr}-02-25`, time: '10:30', category: 'Theory Exam' },
+            { id: 'ev7', title: 'Mathematics Standard Theory Exam', subject: 'Mathematics', date: `${yr}-03-10`, time: '10:30', category: 'Theory Exam' },
+            { id: 'ev8', title: 'CBSE Class 10 Result Day (Tentative)', subject: '', date: `${yr}-05-13`, time: '11:00', category: 'Result Day' }
+          ],
+          subjects: [
+            { id: 's_sci', name: 'Science', expanded: true, chapters: buildChaptersWithTargets(NCERT_LIBRARY['science 10'], `${yr}-02-20`, 5) },
+            { id: 's_m10', name: 'Mathematics', expanded: false, chapters: buildChaptersWithTargets(NCERT_LIBRARY['maths 10'], `${yr}-03-10`, 4) },
+            { id: 's_sst', name: 'Social Science', expanded: false, chapters: buildChaptersWithTargets(NCERT_LIBRARY['social science 10'], `${yr}-02-25`, 3) },
+            { id: 's_e10', name: 'English', expanded: false, chapters: buildChaptersWithTargets(NCERT_LIBRARY['english'].slice(0, 6), `${yr}-02-15`, 3) }
+          ]
+        };
+      }
+
+      // DEMO URGENT STATE
+      const d2 = formatDateISO(addDays(today, 2));
+      const d4 = formatDateISO(addDays(today, 4));
+      const d9 = formatDateISO(addDays(today, 9));
+      const d13 = formatDateISO(addDays(today, 13));
+      const d35 = formatDateISO(addDays(today, 35));
+
+      return {
+        activePreset: 'demo_urgent',
+        events: [
+          { id: 'ev_u1', title: 'Physics Theory Exam', subject: 'Physics', date: d2, time: '10:30', category: 'Theory Exam' },
+          { id: 'ev_u2', title: 'Chemistry Theory Exam', subject: 'Chemistry', date: d4, time: '10:30', category: 'Theory Exam' },
+          { id: 'ev_u3', title: 'Mathematics Theory Exam', subject: 'Mathematics', date: d9, time: '10:30', category: 'Theory Exam' },
+          { id: 'ev_u4', title: 'English Core Theory Exam', subject: 'English', date: d13, time: '10:30', category: 'Theory Exam' },
+          { id: 'ev_u5', title: 'Board Result Day', subject: '', date: d35, time: '11:00', category: 'Result Day' }
+        ],
+        subjects: [
+          { id: 'su_phy', name: 'Physics', expanded: true, chapters: buildChaptersWithTargets(NCERT_LIBRARY['physics'].slice(0, 8), d2, 2, 3) },
+          { id: 'su_chem', name: 'Chemistry', expanded: false, chapters: buildChaptersWithTargets(NCERT_LIBRARY['chemistry'].slice(0, 7), d4, 2, 2) },
+          { id: 'su_math', name: 'Mathematics', expanded: false, chapters: buildChaptersWithTargets(NCERT_LIBRARY['mathematics'].slice(0, 8), d9, 3, 1) },
+          { id: 'su_eng', name: 'English', expanded: false, chapters: buildChaptersWithTargets(NCERT_LIBRARY['english'].slice(0, 6), d13, 4, 0) }
+        ]
+      };
+    }
+
+    /* =========================================================================
+       STATE MANAGEMENT
+    ========================================================================= */
+    let state = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          state = JSON.parse(raw);
+          if (!state.streak) state.streak = { count: 0, lastDate: null };
+          if (!state.activeTab) state.activeTab = 'overview';
+          return;
+        }
+      } catch (e) {
+        console.warn('Resetting corrupted state', e);
+      }
+      const preset = getPresetData('cbse12_pcm');
+      state = {
+        activePreset: preset.activePreset,
+        activeTab: 'overview',
+        events: preset.events,
+        subjects: preset.subjects,
+        streak: { count: 1, lastDate: formatDateISO(new Date()) },
+        dailyPlan: null,
+        remindersEnabled: false
+      };
+      saveState();
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function loadPreset(key) {
+      const preset = getPresetData(key);
+      state.activePreset = preset.activePreset;
+      state.events = preset.events;
+      state.subjects = preset.subjects;
+      state.dailyPlan = null;
+      saveState();
+      renderApp();
+      const labels = {
+        cbse12_pcm: 'CBSE Class 12 Science (PCM) loaded!',
+        cbse12_comm: 'CBSE Class 12 Commerce loaded!',
+        cbse10: 'CBSE Class 10 loaded!',
+        demo_urgent: 'Demo Urgent State loaded — check warnings!'
+      };
+      showToast(labels[key] || 'Preset loaded!');
+    }
+
+    /* =========================================================================
+       ANALYTICS, URGENCY, READINESS & SMART WARNINGS
+    ========================================================================= */
+    function escapeHtml(str = '') {
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function getEventDateTime(ev) {
+      return new Date(`${ev.date}T${ev.time || '10:30'}:00`);
+    }
+
+    function getSortedUpcomingEvents() {
+      const now = new Date();
+      return [...state.events]
+        .filter(ev => getEventDateTime(ev) > now)
+        .sort((a, b) => getEventDateTime(a) - getEventDateTime(b));
+    }
+
+    function getDaysUntilSubjectExam(subjectName) {
+      const now = new Date();
+      const lower = subjectName.toLowerCase();
+      const match = state.events
+        .filter(ev => ev.category === 'Theory Exam' || ev.category === 'Practical')
+        .filter(ev => (ev.subject && ev.subject.toLowerCase() === lower) || ev.title.toLowerCase().includes(lower))
+        .map(ev => getEventDateTime(ev))
+        .filter(dt => dt > now)
+        .sort((a, b) => a - b)[0];
+
+      if (!match) return 30;
+      return Math.max(1, Math.ceil((match - now) / 86400000));
+    }
+
+    function computeSubjectMetrics(sub) {
+      const total = sub.chapters.length;
+      const completed = sub.chapters.filter(c => c.completed).length;
+      const pending = total - completed;
+      const todayISO = formatDateISO(new Date());
+      const overdue = sub.chapters.filter(c => !c.completed && c.targetDate && c.targetDate < todayISO).length;
+      const completionPct = total === 0 ? 0 : Math.round((completed / total) * 100);
+      const onTimePct = total === 0 ? 100 : Math.round(((total - overdue) / total) * 100);
+      const readiness = total === 0 ? 0 : Math.round(completionPct * 0.7 + onTimePct * 0.3);
+      const daysLeft = getDaysUntilSubjectExam(sub.name);
+      const urgency = Number((pending / Math.max(1, daysLeft)).toFixed(2));
+
+      return { total, completed, pending, overdue, completionPct, onTimePct, readiness, daysLeft, urgency };
+    }
+
+    function getOverallReadiness() {
+      if (!state.subjects.length) return 0;
+      const sum = state.subjects.reduce((acc, s) => acc + computeSubjectMetrics(s).readiness, 0);
+      return Math.round(sum / state.subjects.length);
+    }
+
+    function getSmartWarnings() {
+      const warnings = [];
+      const now = new Date();
+
+      // 1. Exam Crunch Warning (two Theory/Practical exams within 2 days)
+      const exams = state.events
+        .filter(ev => (ev.category === 'Theory Exam' || ev.category === 'Practical') && getEventDateTime(ev) > now)
+        .sort((a, b) => getEventDateTime(a) - getEventDateTime(b));
+
+      for (let i = 0; i < exams.length - 1; i++) {
+        const diffHours = (getEventDateTime(exams[i + 1]) - getEventDateTime(exams[i])) / 3600000;
+        if (diffHours <= 52) {
+          const diffDays = Math.max(1, Math.round(diffHours / 24));
+          warnings.push({
+            type: 'red',
+            icon: 'alert-triangle',
+            title: `Exam Crunch Warning (${diffDays}d gap)`,
+            text: `${exams[i].title} and ${exams[i + 1].title} are only ${diffDays} day${diffDays > 1 ? 's' : ''} apart. Front-load revision for ${exams[i + 1].subject || exams[i + 1].title}.`
+          });
+        }
+      }
+
+      // 2. Overdue chapters or Low Completion with <14 days left
+      state.subjects.forEach(sub => {
+        const m = computeSubjectMetrics(sub);
+        if (m.pending > 0 && m.daysLeft < 14 && m.completionPct < 55) {
+          warnings.push({
+            type: 'red',
+            icon: 'flame',
+            title: `${sub.name}: High Urgency (${m.daysLeft}d left)`,
+            text: `Only ${m.completionPct}% done with ${m.pending} chapter${m.pending > 1 ? 's' : ''} remaining. Prioritize ${sub.name} in Today's Plan.`
+          });
+        } else if (m.overdue > 0) {
+          warnings.push({
+            type: 'amber',
+            icon: 'clock-alert',
+            title: `${sub.name}: ${m.overdue} Overdue Chapter${m.overdue > 1 ? 's' : ''}`,
+            text: `${m.overdue} chapter${m.overdue > 1 ? 's have' : ' has'} passed target date. Adjust target dates or finish them today.`
+          });
+        }
+      });
+
+      return warnings.slice(0, 4);
+    }
+
+    function getRecommendedTodayChapters(limit = 4) {
+      const todayISO = formatDateISO(new Date());
+      const subjectRanks = state.subjects
+        .map(sub => ({ sub, metrics: computeSubjectMetrics(sub) }))
+        .filter(item => item.metrics.pending > 0)
+        .sort((a, b) => b.metrics.urgency - a.metrics.urgency);
+
+      const picks = [];
+      for (let round = 0; round < 3 && picks.length < limit; round++) {
+        for (const item of subjectRanks) {
+          if (picks.length >= limit) break;
+          const pendingChapters = item.sub.chapters
+            .filter(c => !c.completed)
+            .sort((a, b) => (a.targetDate || '9999-12-31').localeCompare(b.targetDate || '9999-12-31'));
+
+          const candidate = pendingChapters[round];
+          if (candidate && !picks.some(p => p.chapter.id === candidate.id)) {
+            picks.push({
+              subjectId: item.sub.id,
+              subjectName: item.sub.name,
+              urgency: item.metrics.urgency,
+              daysLeft: item.metrics.daysLeft,
+              isOverdue: Boolean(candidate.targetDate && candidate.targetDate < todayISO),
+              chapter: candidate
+            });
+          }
+        }
+      }
+      return picks;
+    }
+
+    function recordStudyStreak() {
+      const todayISO = formatDateISO(new Date());
+      if (state.streak.lastDate === todayISO) return;
+      const yesterdayISO = formatDateISO(addDays(new Date(), -1));
+      if (state.streak.lastDate === yesterdayISO) {
+        state.streak.count += 1;
+      } else {
+        state.streak.count = 1;
+      }
+      state.streak.lastDate = todayISO;
+    }
+
+    /* =========================================================================
+       BUILT-IN NCERT AUTO-FILL & RULE-BASED TIMETABLE SCHEDULER
+    ========================================================================= */
+    function autoFillChapters() {
+      const nameInput = document.getElementById('sub-name');
+      const cls = document.getElementById('sub-class').value;
+      const textarea = document.getElementById('sub-chapters');
+      const subjectName = nameInput.value.trim();
+
+      if (!subjectName) {
+        showToast('Enter a subject name first (e.g., Biology)');
+        nameInput.focus();
+        return;
+      }
+
+      const q = subjectName.toLowerCase();
+      let chapters = null;
+
+      if (cls === '10') {
+        if (q.includes('sci') && !q.includes('social')) chapters = NCERT_LIBRARY['science 10'];
+        else if (q.includes('math')) chapters = NCERT_LIBRARY['maths 10'];
+        else if (q.includes('social') || q.includes('sst')) chapters = NCERT_LIBRARY['social science 10'];
+      }
+
+      if (!chapters) {
+        const matchKey = Object.keys(NCERT_LIBRARY).find(k => q.includes(k) || k.includes(q));
+        if (matchKey) {
+          chapters = NCERT_LIBRARY[matchKey];
+        } else {
+          chapters = [
+            `${subjectName} — Unit 1: Core Concepts & Fundamentals`,
+            `${subjectName} — Unit 2: Theory & NCERT Examples`,
+            `${subjectName} — Unit 3: Applications & Problem Solving`,
+            `${subjectName} — Unit 4: Case Studies & High-Weightage Topics`,
+            `${subjectName} — Unit 5: Past 5-Year Board PYQs`,
+            `${subjectName} — Unit 6: Full-Length Sample Paper Revision`
+          ];
+        }
+      }
+
+      textarea.value = chapters.join('\n');
+      showToast(`Loaded ${chapters.length} NCERT chapters`);
+    }
+
+    function generateSmartTimetable() {
+      const recs = getRecommendedTodayChapters(4);
+      if (recs.length === 0) {
+        showToast('All chapters are completed!');
+        return;
+      }
+
+      const slots = [
+        { time: '07:00 AM – 09:00 AM', focus: 'Deep Focus' },
+        { time: '10:00 AM – 11:45 AM', focus: 'NCERT & PYQs' },
+        { time: '04:00 PM – 05:45 PM', focus: 'Problem Practice' },
+        { time: '07:30 PM – 09:00 PM', focus: 'Active Recall' }
+      ];
+
+      const blocks = recs.map((r, idx) => ({
+        time: slots[idx]?.time || '09:15 PM – 10:00 PM',
+        subject: r.subjectName,
+        task: `${r.chapter.title} — Read NCERT summary, key derivations/definitions & solve 10 PYQs`,
+        focus: slots[idx]?.focus || 'Quick Revision'
+      }));
+
+      state.dailyPlan = {
+        generatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        tip: `Highest urgency is ${recs[0].subjectName} (${recs[0].daysLeft}d left). Finish its slot first before noon.`,
+        blocks
+      };
+
+      saveState();
+      renderApp();
+      showToast("Today's timetable updated!");
+    }
+
+    /* =========================================================================
+       USER ACTIONS (Chapters, Subjects, Events, .ics, Reminders)
+    ========================================================================= */
+    function toggleChapter(subjectId, chapterId) {
+      const sub = state.subjects.find(s => s.id === subjectId);
+      if (!sub) return;
+      const ch = sub.chapters.find(c => c.id === chapterId);
+      if (!ch) return;
+      ch.completed = !ch.completed;
+      if (ch.completed) {
+        recordStudyStreak();
+        showToast(`Completed: ${ch.title}`);
+      }
+      saveState();
+      renderApp();
+    }
+
+    function updateChapterDate(subjectId, chapterId, newDate) {
+      const sub = state.subjects.find(s => s.id === subjectId);
+      if (!sub) return;
+      const ch = sub.chapters.find(c => c.id === chapterId);
+      if (!ch) return;
+      ch.targetDate = newDate;
+      saveState();
+      renderWarnings();
+      renderApp();
+    }
+
+    function toggleSubjectExpand(subjectId) {
+      const sub = state.subjects.find(s => s.id === subjectId);
+      if (!sub) return;
+      sub.expanded = !sub.expanded;
+      saveState();
+      renderApp();
+    }
+
+    function addQuickChapter(subjectId) {
+      const input = document.getElementById(`quick-ch-${subjectId}`);
+      if (!input) return;
+      const title = input.value.trim();
+      if (!title) return;
+      const sub = state.subjects.find(s => s.id === subjectId);
+      if (!sub) return;
+      sub.chapters.push({
+        id: 'ch_' + Math.random().toString(36).slice(2, 9),
+        title,
+        targetDate: formatDateISO(addDays(new Date(), 7)),
+        completed: false
+      });
+      saveState();
+      renderApp();
+      showToast(`Added chapter to ${sub.name}`);
+    }
+
+    function deleteChapter(subjectId, chapterId) {
+      const sub = state.subjects.find(s => s.id === subjectId);
+      if (!sub) return;
+      sub.chapters = sub.chapters.filter(c => c.id !== chapterId);
+      saveState();
+      renderApp();
+    }
+
+    function deleteSubject(subjectId) {
+      if (!confirm('Remove this subject and all its chapters?')) return;
+      state.subjects = state.subjects.filter(s => s.id !== subjectId);
+      saveState();
+      renderApp();
+      showToast('Subject removed');
+    }
+
+    function openSubjectModal() {
+      document.getElementById('subject-form').reset();
+      const modal = document.getElementById('subject-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeSubjectModal() {
+      const modal = document.getElementById('subject-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveNewSubject(e) {
+      e.preventDefault();
+      const name = document.getElementById('sub-name').value.trim();
+      const rawLines = document.getElementById('sub-chapters').value
+        .split('\n')
+        .map(l => l.trim())
+        .filter(Boolean);
+
+      if (!name) return;
+      const chaptersList = rawLines.length ? rawLines : [`${name} — Chapter 1`, `${name} — Chapter 2`];
+      const defaultExam = formatDateISO(addDays(new Date(), 35));
+
+      state.subjects.push({
+        id: 'sub_' + Math.random().toString(36).slice(2, 8),
+        name,
+        expanded: true,
+        chapters: buildChaptersWithTargets(chaptersList, defaultExam, 0)
+      });
+
+      saveState();
+      closeSubjectModal();
+      state.activeTab = 'syllabus';
+      renderApp();
+      showToast(`Added ${name} (${chaptersList.length} chapters)`);
+    }
+
+    function openEventModal(eventId = null) {
+      const modal = document.getElementById('event-modal');
+      const form = document.getElementById('event-form');
+      form.reset();
+
+      if (eventId) {
+        const ev = state.events.find(e => e.id === eventId);
+        if (!ev) return;
+        document.getElementById('event-modal-title').textContent = 'Edit Exam / Milestone';
+        document.getElementById('ev-id').value = ev.id;
+        document.getElementById('ev-title').value = ev.title;
+        document.getElementById('ev-date').value = ev.date;
+        document.getElementById('ev-time').value = ev.time || '10:30';
+        document.getElementById('ev-category').value = ev.category;
+        document.getElementById('ev-subject').value = ev.subject || '';
+      } else {
+        document.getElementById('event-modal-title').textContent = 'Add Exam / Milestone';
+        document.getElementById('ev-id').value = '';
+        document.getElementById('ev-date').value = formatDateISO(addDays(new Date(), 14));
+        document.getElementById('ev-time').value = '10:30';
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeEventModal() {
+      const modal = document.getElementById('event-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveEvent(e) {
+      e.preventDefault();
+      const id = document.getElementById('ev-id').value;
+      const payload = {
+        id: id || ('ev_' + Math.random().toString(36).slice(2, 8)),
+        title: document.getElementById('ev-title').value.trim(),
+        date: document.getElementById('ev-date').value,
+        time: document.getElementById('ev-time').value || '10:30',
+        category: document.getElementById('ev-category').value,
+        subject: document.getElementById('ev-subject').value.trim()
+      };
+
+      if (id) {
+        const idx = state.events.findIndex(x => x.id === id);
+        if (idx !== -1) state.events[idx] = payload;
+      } else {
+        state.events.push(payload);
+      }
+
+      saveState();
+      closeEventModal();
+      renderApp();
+      showToast(id ? 'Event updated!' : 'Event added to schedule!');
+    }
+
+    function deleteEvent(eventId) {
+      if (!confirm('Delete this exam/milestone?')) return;
+      state.events = state.events.filter(e => e.id !== eventId);
+      saveState();
+      renderApp();
+      showToast('Event deleted');
+    }
+
+    function exportICS() {
+      const pad = n => String(n).padStart(2, '0');
+      const toICSDate = (dateStr, timeStr, addHours = 0) => {
+        const d = new Date(`${dateStr}T${timeStr || '10:30'}:00`);
+        d.setHours(d.getHours() + addHours);
+        return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+      };
+
+      const lines = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//BoardPulse//Indian Board Exam Planner//EN',
+        'CALSCALE:GREGORIAN',
+        'METHOD:PUBLISH'
+      ];
+
+      state.events.forEach(ev => {
+        const duration = ev.category === 'Theory Exam' ? 3 : 2;
+        lines.push(
+          'BEGIN:VEVENT',
+          `UID:${ev.id}@boardpulse.app`,
+          `DTSTAMP:${toICSDate(formatDateISO(new Date()), '00:00')}Z`,
+          `DTSTART:${toICSDate(ev.date, ev.time, 0)}`,
+          `DTEND:${toICSDate(ev.date, ev.time, duration)}`,
+          `SUMMARY:[${ev.category}] ${ev.title}`,
+          `DESCRIPTION:BoardPulse Milestone (${ev.category})${ev.subject ? ' — Subject: ' + ev.subject : ''}`,
+          'BEGIN:VALARM',
+          'TRIGGER:-P1D',
+          'ACTION:DISPLAY',
+          `DESCRIPTION:Tomorrow: ${ev.title}`,
+          'END:VALARM',
+          'END:VEVENT'
+        );
+      });
+
+      lines.push('END:VCALENDAR');
+      const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'boardpulse-schedule.ics';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Exported boardpulse-schedule.ics');
+    }
+
+    async function enableReminders() {
+      if (!('Notification' in window)) {
+        showToast('Browser notifications are not supported here');
+        return;
+      }
+      let perm = Notification.permission;
+      if (perm !== 'granted') {
+        perm = await Notification.requestPermission();
+      }
+      if (perm === 'granted') {
+        state.remindersEnabled = true;
+        saveState();
+        updateReminderButton();
+        const next = getSortedUpcomingEvents()[0];
+        const body = next
+          ? `Next up: ${next.title} on ${formatDisplayDate(next.date)} at ${next.time}. Stay consistent!`
+          : 'BoardPulse reminders are active. Keep up your study streak!';
+        new Notification('BoardPulse Reminders Active', { body });
+        showToast('Browser reminders enabled!');
+      } else {
+        showToast('Notification permission denied');
+      }
+    }
+
+    function updateReminderButton() {
+      const btn = document.getElementById('reminder-btn');
+      if (!btn) return;
+      if (state.remindersEnabled && 'Notification' in window && Notification.permission === 'granted') {
+        btn.classList.add('border-indigo-300', 'bg-indigo-50', 'text-indigo-600');
+      } else {
+        btn.classList.remove('border-indigo-300', 'bg-indigo-50', 'text-indigo-600');
+      }
+    }
+
+    /* =========================================================================
+       UI RENDERING
+    ========================================================================= */
+    function formatDisplayDate(iso) {
+      if (!iso) return 'No date';
+      const d = new Date(iso + 'T00:00:00');
+      return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function categoryBadgeClass(cat) {
+      const map = {
+        'Theory Exam': 'bg-indigo-50 text-indigo-700 border-indigo-200',
+        'Practical': 'bg-violet-50 text-violet-700 border-violet-200',
+        'Pre-Board': 'bg-amber-50 text-amber-800 border-amber-200',
+        'Admit Card': 'bg-sky-50 text-sky-700 border-sky-200',
+        'Result Day': 'bg-emerald-50 text-emerald-700 border-emerald-200'
+      };
+      return map[cat] || 'bg-slate-100 text-slate-700 border-slate-200';
+    }
+
+    function renderWarnings() {
+      const container = document.getElementById('warnings-container');
+      const warnings = getSmartWarnings();
+      if (!warnings.length) {
+        container.innerHTML = '';
+        return;
+      }
+      container.innerHTML = warnings.map(w => `
+        <div class="flex items-start gap-3 p-3.5 rounded-xl border ${w.type === 'red' ? 'bg-rose-50 border-rose-200 text-rose-900' : 'bg-amber-50 border-amber-200 text-amber-900'}">
+          <i data-lucide="${w.icon}" class="w-4 h-4 mt-0.5 shrink-0 ${w.type === 'red' ? 'text-rose-600' : 'text-amber-600'}"></i>
+          <div class="text-xs leading-relaxed">
+            <span class="font-bold">${escapeHtml(w.title)}:</span> ${escapeHtml(w.text)}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderHeroCountdown() {
+      const next = getSortedUpcomingEvents()[0];
+      if (!next) {
+        return `
+          <div class="rounded-2xl bg-gradient-to-br from-indigo-600 to-indigo-800 text-white p-6 shadow-md">
+            <p class="text-indigo-200 text-xs font-bold uppercase tracking-wider">No Upcoming Exams</p>
+            <h2 class="text-2xl font-extrabold mt-1">You're all caught up!</h2>
+            <p class="text-indigo-100 text-sm mt-1">Add a custom exam date or load a CBSE preset above.</p>
+          </div>
+        `;
+      }
+      return `
+        <div class="rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 text-white p-5 sm:p-7 shadow-lg shadow-indigo-200/60 relative overflow-hidden">
+          <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
+            <div>
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 text-indigo-100 text-[11px] font-bold uppercase tracking-wider">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                Next Milestone • ${escapeHtml(next.category)}
+              </div>
+              <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight mt-2.5">${escapeHtml(next.title)}</h2>
+              <p class="text-indigo-200 text-xs sm:text-sm mt-1 flex items-center gap-1.5">
+                <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                ${formatDisplayDate(next.date)} at ${escapeHtml(next.time || '10:30')} IST
+              </p>
+            </div>
+            <div class="grid grid-cols-4 gap-2 sm:gap-3 shrink-0" data-hero-target="${next.date}T${next.time || '10:30'}:00">
+              ${['Days', 'Hours', 'Mins', 'Secs'].map((label, idx) => `
+                <div class="bg-white/10 backdrop-blur-xs border border-white/15 rounded-xl px-2.5 py-2.5 sm:px-4 sm:py-3 text-center min-w-[64px]">
+                  <div class="hero-cd-${idx} text-xl sm:text-3xl font-extrabold tabular-nums leading-none">--</div>
+                  <div class="text-[10px] font-semibold uppercase tracking-wider text-indigo-200 mt-1">${label}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderOverviewTab() {
+      const readiness = getOverallReadiness();
+      const totalCh = state.subjects.reduce((s, x) => s + x.chapters.length, 0);
+      const doneCh = state.subjects.reduce((s, x) => s + x.chapters.filter(c => c.completed).length, 0);
+      const upcoming = getSortedUpcomingEvents().slice(0, 4);
+      const todayRecs = getRecommendedTodayChapters(3);
+
+      return `
+        <div class="space-y-6">
+          ${renderHeroCountdown()}
+
+          <!-- KPI Stats Grid -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4">
+              <p class="text-xs font-semibold text-slate-500">Overall Readiness</p>
+              <p class="text-2xl font-extrabold text-indigo-600 mt-1">${readiness}%</p>
+              <div class="w-full h-1.5 bg-slate-100 rounded-full mt-2 overflow-hidden">
+                <div class="h-full bg-indigo-600 rounded-full" style="width:${readiness}%"></div>
+              </div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4">
+              <p class="text-xs font-semibold text-slate-500">NCERT Chapters</p>
+              <p class="text-2xl font-extrabold text-slate-900 mt-1">${doneCh}<span class="text-sm font-semibold text-slate-400">/${totalCh}</span></p>
+              <p class="text-[11px] text-slate-500 mt-1">${totalCh - doneCh} remaining</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4">
+              <p class="text-xs font-semibold text-slate-500">Upcoming Dates</p>
+              <p class="text-2xl font-extrabold text-slate-900 mt-1">${getSortedUpcomingEvents().length}</p>
+              <p class="text-[11px] text-slate-500 mt-1">Exams & milestones</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4">
+              <p class="text-xs font-semibold text-slate-500">Study Streak</p>
+              <p class="text-2xl font-extrabold text-amber-600 mt-1">${state.streak.count}d</p>
+              <p class="text-[11px] text-slate-500 mt-1">Check off daily</p>
+            </div>
+          </div>
+
+          <!-- Two-Column Overview -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- Today Preview -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5">
+              <div class="flex items-center justify-between mb-3.5">
+                <div>
+                  <h3 class="font-bold text-slate-900 text-sm flex items-center gap-1.5">
+                    <i data-lucide="target" class="w-4 h-4 text-indigo-600"></i>
+                    Top Priority Today
+                  </h3>
+                  <p class="text-xs text-slate-500">Ranked by pending chapters ÷ days left</p>
+                </div>
+                <button onclick="switchTab('today')" class="text-xs font-bold text-indigo-600 hover:text-indigo-700">View Plan →</button>
+              </div>
+              <div class="space-y-2.5">
+                ${todayRecs.length ? todayRecs.map(r => `
+                  <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-100 hover:border-indigo-200 hover:bg-indigo-50/40 cursor-pointer transition">
+                    <input type="checkbox" onchange="toggleChapter('${r.subjectId}', '${r.chapter.id}')" class="mt-0.5 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                    <div class="flex-1 min-w-0">
+                      <p class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(r.chapter.title)}</p>
+                      <div class="flex items-center gap-2 mt-1 text-[11px] text-slate-500">
+                        <span class="font-semibold text-indigo-600">${escapeHtml(r.subjectName)}</span>
+                        <span>•</span>
+                        <span>Urgency ${r.urgency}</span>
+                        ${r.isOverdue ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-bold">Overdue</span>` : ''}
+                      </div>
+                    </div>
+                  </label>
+                `).join('') : `<p class="text-sm text-slate-500 py-4 text-center">All chapters completed!</p>`}
+              </div>
+            </div>
+
+            <!-- Subject Readiness Snapshot -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5">
+              <div class="flex items-center justify-between mb-3.5">
+                <div>
+                  <h3 class="font-bold text-slate-900 text-sm flex items-center gap-1.5">
+                    <i data-lucide="gauge" class="w-4 h-4 text-indigo-600"></i>
+                    Subject Readiness Scores
+                  </h3>
+                  <p class="text-xs text-slate-500">Completion % + target date adherence</p>
+                </div>
+                <button onclick="switchTab('syllabus')" class="text-xs font-bold text-indigo-600 hover:text-indigo-700">Syllabus →</button>
+              </div>
+              <div class="space-y-3">
+                ${state.subjects.map(sub => {
+                  const m = computeSubjectMetrics(sub);
+                  const barColor = m.readiness >= 70 ? 'bg-emerald-500' : m.readiness >= 40 ? 'bg-indigo-600' : 'bg-rose-500';
+                  return `
+                    <div>
+                      <div class="flex items-center justify-between text-xs mb-1">
+                        <span class="font-bold text-slate-800">${escapeHtml(sub.name)} <span class="font-normal text-slate-400">(${m.daysLeft}d left)</span></span>
+                        <span class="font-bold text-slate-700">${m.readiness}%</span>
+                      </div>
+                      <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                        <div class="h-full ${barColor} rounded-full transition-all" style="width:${m.readiness}%"></div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+
+          <!-- Next Upcoming Dates -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5">
+            <div class="flex items-center justify-between mb-3.5">
+              <h3 class="font-bold text-slate-900 text-sm">Upcoming Exams & Milestones</h3>
+              <button onclick="switchTab('dates')" class="text-xs font-bold text-indigo-600 hover:text-indigo-700">All Dates →</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              ${upcoming.map(ev => renderEventCard(ev, true)).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTodayTab() {
+      const recs = getRecommendedTodayChapters(4);
+      const rankedSubjects = state.subjects
+        .map(sub => ({ sub, m: computeSubjectMetrics(sub) }))
+        .sort((a, b) => b.m.urgency - a.m.urgency);
+
+      return `
+        <div class="space-y-5">
+          <!-- Header -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white rounded-2xl border border-slate-200 p-5">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                <i data-lucide="target" class="w-5 h-5 text-indigo-600"></i>
+                Today's Smart Study Plan
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">Auto-prioritized by <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">pending chapters ÷ days left</code>. Checking off updates live.</p>
+            </div>
+            <button onclick="generateSmartTimetable()" class="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
+              <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+              Generate Today's Timetable
+            </button>
+          </div>
+
+          <!-- Recommended Top 4 Chapters -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5">
+            <h3 class="text-sm font-bold text-slate-900 mb-3">Recommended Chapters for Today (${recs.length})</h3>
+            ${recs.length ? `
+              <div class="space-y-2.5">
+                ${recs.map((r, idx) => `
+                  <label class="flex items-start gap-3.5 p-3.5 rounded-xl border ${r.isOverdue ? 'border-rose-200 bg-rose-50/40' : 'border-slate-200 hover:border-indigo-300 bg-slate-50/50'} cursor-pointer transition">
+                    <input type="checkbox" onchange="toggleChapter('${r.subjectId}', '${r.chapter.id}')" class="mt-1 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                    <div class="flex-1 min-w-0">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-indigo-600 text-white">#${idx + 1}</span>
+                        <span class="text-xs font-bold text-indigo-700">${escapeHtml(r.subjectName)}</span>
+                        <span class="text-[11px] text-slate-500">Urgency: <strong>${r.urgency}</strong> (${r.daysLeft}d to exam)</span>
+                        ${r.isOverdue ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">Past Target</span>` : ''}
+                      </div>
+                      <p class="text-sm font-bold text-slate-900 mt-1">${escapeHtml(r.chapter.title)}</p>
+                      <p class="text-[11px] text-slate-500 mt-0.5">Target Date: ${formatDisplayDate(r.chapter.targetDate)}</p>
+                    </div>
+                  </label>
+                `).join('')}
+              </div>
+            ` : `
+              <div class="text-center py-8">
+                <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-2">
+                  <i data-lucide="trophy" class="w-6 h-6"></i>
+                </div>
+                <p class="font-bold text-slate-800">All syllabus chapters complete!</p>
+                <p class="text-xs text-slate-500 mt-1">Focus on full-length CBSE sample papers and revision.</p>
+              </div>
+            `}
+          </div>
+
+          <!-- Smart Daily Timetable Block -->
+          ${state.dailyPlan ? `
+            <div class="bg-gradient-to-br from-slate-900 to-indigo-950 text-white rounded-2xl p-5 shadow-md">
+              <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-1 rounded-full bg-indigo-500/30 border border-indigo-400/30 text-[11px] font-bold text-indigo-200">Smart Timetable</span>
+                  <span class="text-xs text-slate-400">Updated at ${escapeHtml(state.dailyPlan.generatedAt)}</span>
+                </div>
+              </div>
+              <p class="text-xs text-indigo-200 mb-4 flex items-start gap-2">
+                <i data-lucide="lightbulb" class="w-4 h-4 text-amber-400 shrink-0 mt-0.5"></i>
+                <span>${escapeHtml(state.dailyPlan.tip)}</span>
+              </p>
+              <div class="space-y-2.5">
+                ${state.dailyPlan.blocks.map(b => `
+                  <div class="bg-white/10 border border-white/10 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+                    <div class="text-xs font-bold text-indigo-300 sm:w-40 shrink-0">${escapeHtml(b.time)}</div>
+                    <div class="flex-1">
+                      <span class="text-xs font-extrabold text-white">${escapeHtml(b.subject)}</span>
+                      <span class="ml-2 text-[10px] px-2 py-0.5 rounded-full bg-white/15 text-indigo-100 font-semibold">${escapeHtml(b.focus)}</span>
+                      <p class="text-xs text-slate-200 mt-1">${escapeHtml(b.task)}</p>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Urgency Score Breakdown -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5">
+            <h3 class="text-sm font-bold text-slate-900 mb-3">Subject Urgency Ranking</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              ${rankedSubjects.map(({ sub, m }) => `
+                <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50">
+                  <div class="flex items-center justify-between">
+                    <span class="font-bold text-sm text-slate-900">${escapeHtml(sub.name)}</span>
+                    <span class="text-xs font-extrabold px-2 py-0.5 rounded-lg ${m.urgency >= 0.8 ? 'bg-rose-100 text-rose-700' : m.urgency >= 0.35 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700'}">
+                      ${m.urgency} ch/day
+                    </span>
+                  </div>
+                  <p class="text-[11px] text-slate-500 mt-1.5">${m.pending} pending ÷ ${m.daysLeft} days left</p>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSyllabusTab() {
+      return `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-900">NCERT Preparation Timeline</h2>
+              <p class="text-xs text-slate-500">Track chapters, edit target dates, and monitor readiness per subject.</p>
+            </div>
+            <button onclick="openSubjectModal()" class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              Add Subject
+            </button>
+          </div>
+
+          <div class="space-y-3.5">
+            ${state.subjects.map(sub => {
+              const m = computeSubjectMetrics(sub);
+              const todayISO = formatDateISO(new Date());
+              return `
+                <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
+                  <!-- Subject Header -->
+                  <div onclick="toggleSubjectExpand('${sub.id}')" class="p-4 sm:p-5 cursor-pointer hover:bg-slate-50/70 transition">
+                    <div class="flex items-center justify-between gap-3">
+                      <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                          <i data-lucide="book-open" class="w-4 h-4"></i>
+                        </div>
+                        <div class="min-w-0">
+                          <div class="flex items-center gap-2 flex-wrap">
+                            <h3 class="font-bold text-slate-900 text-sm sm:text-base truncate">${escapeHtml(sub.name)}</h3>
+                            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">Readiness ${m.readiness}%</span>
+                            ${m.overdue > 0 ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700">${m.overdue} overdue</span>` : ''}
+                          </div>
+                          <p class="text-xs text-slate-500 mt-0.5">${m.completed} of ${m.total} chapters • ${m.completionPct}% done • ${m.daysLeft}d until exam</p>
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-2 shrink-0">
+                        <button onclick="event.stopPropagation(); deleteSubject('${sub.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Delete Subject">
+                          <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                        <i data-lucide="${sub.expanded ? 'chevron-up' : 'chevron-down'}" class="w-5 h-5 text-slate-400"></i>
+                      </div>
+                    </div>
+                    <div class="w-full h-2 bg-slate-100 rounded-full mt-3.5 overflow-hidden">
+                      <div class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width:${m.completionPct}%"></div>
+                    </div>
+                  </div>
+
+                  <!-- Chapters List -->
+                  ${sub.expanded ? `
+                    <div class="border-t border-slate-100 px-4 sm:px-5 py-3 bg-slate-50/40 divide-y divide-slate-100">
+                      ${sub.chapters.map((ch, idx) => {
+                        const isOverdue = !ch.completed && ch.targetDate && ch.targetDate < todayISO;
+                        return `
+                          <div class="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <label class="flex items-start gap-3 cursor-pointer flex-1 min-w-0">
+                              <input type="checkbox" ${ch.completed ? 'checked' : ''} onchange="toggleChapter('${sub.id}', '${ch.id}')" class="mt-0.5 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                              <span class="text-sm ${ch.completed ? 'line-through text-slate-400' : 'text-slate-800 font-medium'}">
+                                <span class="text-xs text-slate-400 mr-1">${idx + 1}.</span>${escapeHtml(ch.title)}
+                              </span>
+                            </label>
+                            <div class="flex items-center gap-2 pl-7 sm:pl-0 shrink-0">
+                              <input type="date" value="${ch.targetDate || ''}" onchange="updateChapterDate('${sub.id}', '${ch.id}', this.value)" class="text-xs px-2 py-1 rounded-lg border ${isOverdue ? 'border-rose-300 bg-rose-50 text-rose-700 font-semibold' : 'border-slate-200 bg-white text-slate-600'} focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+                              <button onclick="deleteChapter('${sub.id}', '${ch.id}')" class="p-1 text-slate-300 hover:text-rose-500" title="Remove chapter">
+                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                              </button>
+                            </div>
+                          </div>
+                        `;
+                      }).join('')}
+
+                      <!-- Quick Add Chapter -->
+                      <div class="pt-3 flex items-center gap-2">
+                        <input type="text" id="quick-ch-${sub.id}" placeholder="Add custom chapter or topic..." onkeydown="if(event.key==='Enter'){addQuickChapter('${sub.id}');}" class="flex-1 text-xs px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                        <button onclick="addQuickChapter('${sub.id}')" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Add</button>
+                      </div>
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderEventCard(ev, compact = false) {
+      const targetISO = `${ev.date}T${ev.time || '10:30'}:00`;
+      const isPast = new Date(targetISO) <= new Date();
+
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col justify-between gap-3 ${isPast ? 'opacity-65' : ''}">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border ${categoryBadgeClass(ev.category)}">
+                ${escapeHtml(ev.category)}
+              </span>
+              <h4 class="font-bold text-slate-900 text-sm mt-1.5 leading-snug">${escapeHtml(ev.title)}</h4>
+              <p class="text-xs text-slate-500 mt-1 flex items-center gap-1.5">
+                <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                ${formatDisplayDate(ev.date)} • ${escapeHtml(ev.time || '10:30')}
+              </p>
+            </div>
+            ${!compact ? `
+              <div class="flex items-center gap-1 shrink-0">
+                <button onclick="openEventModal('${ev.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50" title="Edit">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+                <button onclick="deleteEvent('${ev.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="Delete">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            ` : ''}
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+            <span class="text-[11px] font-semibold text-slate-400">${ev.subject ? escapeHtml(ev.subject) : 'Milestone'}</span>
+            <span class="event-cd-badge text-xs font-extrabold tabular-nums px-2.5 py-1 rounded-lg ${isPast ? 'bg-slate-100 text-slate-500' : 'bg-indigo-50 text-indigo-700'}" data-target="${targetISO}">
+              ${isPast ? 'Completed' : '--d --h --m'}
+            </span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDatesTab() {
+      const sorted = [...state.events].sort((a, b) => getEventDateTime(a) - getEventDateTime(b));
+      return `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-900">Exams & Milestone Schedule</h2>
+              <p class="text-xs text-slate-500">Live countdowns for theory exams, practicals, pre-boards, and result day.</p>
+            </div>
+            <button onclick="openEventModal()" class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              Add Event
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            ${sorted.length ? sorted.map(ev => renderEventCard(ev, false)).join('') : `
+              <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+                No exams or milestones yet. Click "Add Event" or load a preset above.
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      saveState();
+      renderApp();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateNavStyles() {
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === state.activeTab;
+        btn.className = `nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition ${active ? 'bg-white text-indigo-600 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`;
+      });
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === state.activeTab;
+        btn.className = `mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold transition ${active ? 'text-indigo-600 bg-indigo-50' : 'text-slate-500'}`;
+      });
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        const key = btn.dataset.preset;
+        if (key === 'demo_urgent') {
+          btn.className = `preset-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold border transition flex items-center gap-1 ${state.activePreset === key ? 'bg-rose-600 text-white border-rose-600 shadow-xs' : 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'}`;
+        } else {
+          btn.className = `preset-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${state.activePreset === key ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300'}`;
+        }
+      });
+    }
+
+    function renderApp() {
+      document.getElementById('streak-count').textContent = state.streak.count;
+      updateReminderButton();
+      updateNavStyles();
+      renderWarnings();
+
+      const view = document.getElementById('app-view');
+      if (state.activeTab === 'overview') view.innerHTML = renderOverviewTab();
+      else if (state.activeTab === 'today') view.innerHTML = renderTodayTab();
+      else if (state.activeTab === 'syllabus') view.innerHTML = renderSyllabusTab();
+      else if (state.activeTab === 'dates') view.innerHTML = renderDatesTab();
+
+      lucide.createIcons();
+      tickCountdowns();
+    }
+
+    /* =========================================================================
+       LIVE COUNTDOWN TICKER
+    ========================================================================= */
+    function tickCountdowns() {
+      const now = Date.now();
+
+      const heroBox = document.querySelector('[data-hero-target]');
+      if (heroBox) {
+        const diff = Math.max(0, new Date(heroBox.dataset.heroTarget).getTime() - now);
+        const days = Math.floor(diff / 86400000);
+        const hrs = Math.floor((diff % 86400000) / 3600000);
+        const mins = Math.floor((diff % 3600000) / 60000);
+        const secs = Math.floor((diff % 60000) / 1000);
+        const vals = [days, String(hrs).padStart(2, '0'), String(mins).padStart(2, '0'), String(secs).padStart(2, '0')];
+        vals.forEach((v, i) => {
+          const el = heroBox.querySelector(`.hero-cd-${i}`);
+          if (el) el.textContent = v;
+        });
+      }
+
+      document.querySelectorAll('.event-cd-badge').forEach(badge => {
+        const diff = new Date(badge.dataset.target).getTime() - now;
+        if (diff <= 0) {
+          badge.textContent = 'Passed';
+          return;
+        }
+        const d = Math.floor(diff / 86400000);
+        const h = Math.floor((diff % 86400000) / 3600000);
+        const m = Math.floor((diff % 3600000) / 60000);
+        badge.textContent = `${d}d ${h}h ${m}m`;
+      });
+    }
+
+    /* =========================================================================
+       TOAST & INITIALIZATION
+    ========================================================================= */
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 3000);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('[data-tab]').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+      loadState();
+      renderApp();
+      setInterval(tickCountdowns, 1000);
+    });
+  </script>
+</body>
+</html>
